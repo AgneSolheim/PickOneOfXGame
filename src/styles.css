@@ -1,0 +1,519 @@
+:root {
+  --bg: #9ccc65;
+  --card: #cfe6fa;
+  --ink: #1a202c;
+  --blue: #2b6cb0;
+  --green: #2f855a;
+  --amber: #b7791f;
+  --grey: #cbd5e0;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+body {
+  font-family: 'Nunito', 'Arial Rounded MT Bold', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 4px;
+}
+
+svg {
+  display: block;
+}
+
+/* Reference canvas, cover-scaled (UISPEC §9). */
+.viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--ws-scale, 1));
+  transform-origin: center;
+  background: var(--bg);
+}
+
+.safe {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.play {
+  position: absolute;
+  inset: 0;
+}
+
+/* Header */
+.header {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.portrait .header {
+  height: 56px;
+}
+.landscape .header {
+  height: 48px;
+}
+
+.round-stars,
+.trial-dots {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.round-star {
+  position: relative;
+  box-sizing: border-box;
+  width: 52px;
+  height: 52px;
+  padding: 2px;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.landscape .round-star {
+  width: 46px;
+  height: 46px;
+}
+.round-star.current {
+  border-color: var(--blue);
+  background: #fff;
+}
+.round-star svg {
+  width: 100%;
+  height: 100%;
+}
+.round-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 3px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+.round-stars.large {
+  gap: 32px;
+}
+.round-stars.large .round-star {
+  width: 160px;
+  height: 160px;
+  padding: 8px;
+  border-width: 8px;
+}
+.round-stars.large .round-num {
+  font-size: 64px;
+  padding-top: 10px;
+}
+.round-button {
+  padding: 16px;
+  border-radius: 48px;
+}
+
+.dot {
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 4px solid var(--blue);
+}
+.dot.trial {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-color: transparent;
+  background: var(--grey);
+  color: #fff;
+}
+.dot.trial svg {
+  width: 24px;
+  height: 24px;
+}
+.dot.trial.right {
+  background: var(--green);
+}
+.dot.trial.miss {
+  background: var(--amber);
+}
+.dot.trial.current {
+  background: transparent;
+  border-color: var(--blue);
+}
+
+/* Guidance area */
+.duck-zone {
+  position: absolute;
+  width: 162px;
+  height: 162px;
+}
+.portrait .duck-zone {
+  left: 159px;
+  top: 72px;
+}
+.landscape .duck-zone {
+  left: 39px;
+  top: 187px;
+}
+
+.duck {
+  position: relative;
+  width: 162px;
+  height: 162px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.duck-art {
+  width: 148px;
+  height: 119px;
+}
+.duck-waves .wave {
+  opacity: 0;
+}
+.duck.playing .duck-art {
+  animation: bob 400ms ease-in-out infinite alternate;
+}
+.duck.playing .wave {
+  animation: wave 800ms ease-out infinite;
+}
+.duck.playing .wave.w2 {
+  animation-delay: 200ms;
+}
+.duck.unavailable {
+  opacity: 0.45;
+  filter: grayscale(1);
+  cursor: default;
+}
+.duck-cross {
+  position: absolute;
+  inset: 24px;
+  width: auto;
+  height: auto;
+}
+
+.badge {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  pointer-events: none;
+  animation: pop 250ms ease-out;
+}
+.portrait .badge {
+  left: 178px;
+  top: 33px;
+}
+.landscape .badge {
+  left: 33px;
+  top: -110px;
+}
+
+/* Choice area */
+.grid {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 16px;
+}
+.portrait .grid {
+  left: 0;
+  top: 250px;
+  width: 480px;
+  height: 536px;
+}
+.landscape .grid {
+  left: 264px;
+  top: 56px;
+  width: 546px;
+  height: 424px;
+}
+
+.card {
+  position: relative;
+  box-sizing: border-box;
+  height: 168px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card);
+  border: 3px solid var(--blue);
+  border-radius: 24px;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+.portrait .card {
+  width: 208px;
+}
+.landscape .card {
+  width: 170px;
+}
+.card.correct {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.card.wrong {
+  background: var(--amber);
+  border-color: var(--amber);
+  opacity: 0.75;
+  animation: shake 300ms ease-in-out;
+}
+.card.locked {
+  opacity: 0.6;
+}
+.card.wrong,
+.card.locked,
+.card.correct {
+  cursor: default;
+}
+.card-icon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  color: #fff;
+}
+.card.wrong .card-icon {
+  color: var(--ink);
+}
+
+/* Screens */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+}
+.logo {
+  width: 240px;
+  height: 194px;
+}
+.spinner {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 8px solid var(--grey);
+  border-top-color: var(--blue);
+  animation: spin 900ms linear infinite;
+}
+.duck-button {
+  border-radius: 48px;
+  padding: 8px;
+}
+.duck-button .logo {
+  animation: bob 700ms ease-in-out infinite alternate;
+}
+.logo.bobbing {
+  animation: bob 400ms ease-in-out infinite alternate;
+}
+.celebrate {
+  position: relative;
+  width: 320px;
+  height: 256px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fireworks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.celebrate .logo {
+  position: relative;
+}
+.burst {
+  animation: burst 1600ms ease-out infinite backwards;
+}
+.drop {
+  animation: rain 700ms linear infinite;
+}
+.drop.d2 {
+  animation-delay: 150ms;
+}
+.drop.d3 {
+  animation-delay: 300ms;
+}
+.drop.d4 {
+  animation-delay: 450ms;
+}
+.drop.d5 {
+  animation-delay: 600ms;
+}
+.stars {
+  display: flex;
+  gap: 8px;
+}
+.stars svg {
+  width: 80px;
+  height: 80px;
+}
+.stars .pop {
+  animation: pop 300ms ease-out backwards;
+}
+.stars .faint {
+  opacity: 0.6;
+}
+.error-toy {
+  width: 220px;
+  height: 220px;
+}
+.error-text {
+  margin: 0;
+  padding: 0 16px;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.fade-in {
+  animation: fade 300ms ease-out;
+}
+
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+@keyframes rain {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes bob {
+  from {
+    transform: translateY(2px) rotate(-3deg);
+  }
+  to {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+@keyframes wave {
+  0% {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-12px);
+  }
+  75% {
+    transform: translateX(12px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
